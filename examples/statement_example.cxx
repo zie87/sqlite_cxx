@@ -1,6 +1,7 @@
 // Usage of sqlite::statement: prepare, bind, step and read columns.
 #include <sqlite_cxx/connection.hxx>
 #include <sqlite_cxx/statement.hxx>
+#include <sqlite_cxx/transaction.hxx>
 
 #include <cstdio>
 #include <optional>
@@ -31,7 +32,7 @@ namespace
 
     const user users[] = {{"ada", 36, "ada@example.com"}, {"alan", 41, std::nullopt}, {"grace", 85, std::nullopt}};
 
-    db.execute("begin");
+    sqlite::transaction tx(db); // rolled back if anything below throws
     sqlite::statement insert(db, "insert into users(name, age, email) values(?, ?, ?)");
     for (const user& u : users)
     {
@@ -41,7 +42,7 @@ namespace
       insert.step();
       insert.reset(); // rewind for the next row; bindings are kept until rebound
     }
-    db.execute("commit");
+    tx.commit();
     std::printf("inserted %zu users\n", sizeof(users) / sizeof(users[0]));
   }
 

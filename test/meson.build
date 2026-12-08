@@ -7,6 +7,7 @@ test_sources = files(
   'connection_test.cxx',
   'error_test.cxx',
   'statement_test.cxx',
+  'transaction_test.cxx',
   'detail/handle_test.cxx',
 )
 

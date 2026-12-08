@@ -12,6 +12,7 @@ sqlite_cxx_lib = library('sqlite_cxx',
   'src/connection.cxx',
   'src/error.cxx',
   'src/statement.cxx',
+  'src/transaction.cxx',
   include_directories : sqlite_cxx_inc,
   dependencies : sqlite_dep)
 
