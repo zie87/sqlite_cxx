@@ -48,20 +48,28 @@ namespace
 
   void select_rows(sqlite::connection& db)
   {
-    std::printf("-- select with a named parameter\n");
+    std::printf("-- select with a named parameter, older than 40\n");
 
     sqlite::statement select(db, "select name, age, email from users where age > :min_age order by age");
     select.bind(":min_age", 40);
 
-    while (select.step())
+    // Range-for: each loop runs the query from the start. A row is a view
+    // of the current result row.
+    for (const sqlite::row& row : select)
     {
-      // string_view points into SQLite's buffer: valid until the next step.
-      std::string_view name = select.column<std::string_view>(0);
-      int age = select.column<int>(1);
-      std::optional<std::string> email = select.column<std::optional<std::string>>(2);
+      // string_view points into SQLite's buffer: valid until the next row.
+      std::string_view name = row.column<std::string_view>(0);
+      int age = row.column<int>(1);
+      std::optional<std::string> email = row.column<std::optional<std::string>>(2);
 
       std::printf("%.*s (%d): %s\n", static_cast<int>(name.size()), name.data(), age, email ? email->c_str() : "no email");
     }
+
+    // After a complete loop the statement is reset: bind and run it again.
+    std::printf("-- same statement, older than 80\n");
+    select.bind(":min_age", 80);
+    for (const sqlite::row& row : select)
+      std::printf("%s\n", row.column<const char*>(0));
   }
 
   void column_metadata(sqlite::connection& db)

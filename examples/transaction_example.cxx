@@ -11,8 +11,8 @@ namespace
   void print_balances(sqlite::connection& db)
   {
     sqlite::statement select(db, "select name, balance from accounts order by name");
-    while (select.step())
-      std::printf("  %s: %d\n", select.column<const char*>(0), select.column<int>(1));
+    for (const sqlite::row& row : select)
+      std::printf("  %s: %d\n", row.column<const char*>(0), row.column<int>(1));
   }
 
   // Moves money between two accounts: both updates happen, or neither.

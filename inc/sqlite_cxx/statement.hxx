@@ -10,6 +10,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -62,6 +63,8 @@ namespace sqlite
     inline constexpr bool fits_int64 = std::is_signed_v<T> || sizeof(T) < sizeof(sqlite3_int64);
   } // namespace detail
 
+  class row_iterator;
+
   // A prepared statement, in the style of sqlite::connection: operations that
   // can fail have a throwing and an std::error_code overload. Errors carry the
   // connection's sqlite3_errmsg in sqlite::error::what() or
@@ -101,6 +104,20 @@ namespace sqlite
     // run to completion. The error_code overload also returns false on error.
     bool step();
     bool step(std::error_code& ec) noexcept;
+
+    // Range-for over the result rows:
+    //
+    //   for (const sqlite::row& row : stmt) use(row.column<int>(0));
+    //
+    // begin() resets the statement (bindings are kept) and steps to the first
+    // row, so every loop runs the query from the start; ++ steps to the next.
+    // After the last row the statement is reset, so new values can be bound
+    // right away; after leaving the loop early (break), call reset() before
+    // binding. Both throw sqlite::error; use step(ec) in a loop to avoid
+    // exceptions. Stepping the statement during the loop invalidates the
+    // iterators.
+    row_iterator begin();
+    row_iterator end() noexcept;
 
     // Rewinds the statement so it can run again; bindings are kept.
     void reset() noexcept;
@@ -275,6 +292,88 @@ namespace sqlite
     {
       static_assert(detail::dependent_false<T>, "unsupported column type");
     }
+  }
+
+  // The current row of a statement, as seen through a row_iterator. A view:
+  // valid while the statement is on this row. Offers the reading part of
+  // statement; see statement::column for the supported types.
+  class row
+  {
+  public:
+    template <typename T>
+    T column(int index) const noexcept
+    {
+      return m_statement->column<T>(index);
+    }
+
+    int column_count() const noexcept { return m_statement->column_count(); }
+    const char* column_name(int index) const noexcept { return m_statement->column_name(index); }
+    datatype column_type(int index) const noexcept { return m_statement->column_type(index); }
+
+  private:
+    friend class row_iterator;
+    explicit row(const statement* stmt) noexcept : m_statement(stmt) {}
+
+    const statement* m_statement;
+  };
+
+  // Input iterator over the rows of a statement; see statement::begin. All
+  // iterators of a statement share its position: incrementing one advances
+  // all copies. Postfix ++ returns void, as allowed for C++20 input iterators.
+  class row_iterator
+  {
+  public:
+    using iterator_category = std::input_iterator_tag;
+    using value_type = row;
+    using difference_type = std::ptrdiff_t;
+    using pointer = const row*;
+    using reference = const row&;
+
+    // The end iterator.
+    row_iterator() noexcept = default;
+
+    reference operator*() const noexcept { return m_row; }
+    pointer operator->() const noexcept { return &m_row; }
+
+    // Steps the statement; throws sqlite::error. Becomes the end iterator
+    // when the statement is done.
+    row_iterator& operator++()
+    {
+      if (!m_statement->step()) *this = finished(*m_statement);
+      return *this;
+    }
+
+    void operator++(int) { ++*this; }
+
+    friend bool operator==(const row_iterator& left, const row_iterator& right) noexcept { return left.m_statement == right.m_statement; }
+
+    friend bool operator!=(const row_iterator& left, const row_iterator& right) noexcept { return !(left == right); }
+
+  private:
+    friend class statement;
+    explicit row_iterator(statement* stmt) noexcept : m_statement(stmt), m_row(stmt) {}
+
+    // The end iterator, after resetting a statement that ran to completion,
+    // so that it accepts new bindings right away.
+    static row_iterator finished(statement& stmt) noexcept
+    {
+      stmt.reset();
+      return row_iterator();
+    }
+
+    statement* m_statement = nullptr;
+    row m_row{nullptr};
+  };
+
+  inline row_iterator statement::begin()
+  {
+    if (is_open()) reset();
+    return step() ? row_iterator(this) : row_iterator::finished(*this);
+  }
+
+  inline row_iterator statement::end() noexcept
+  {
+    return row_iterator();
   }
 } // namespace sqlite
 
