@@ -4,7 +4,7 @@ catch_dep = dependency('catch2')
 # Add test sources (TEST_CASEs) to this list.
 test_sources = files(
   'catch_main.cxx',
-  'detail/wrapper_test.cxx',
+  'detail/handle_test.cxx',
 )
 
 sqlite_cxx_test = executable('sqlite_cxx_test', test_sources,
