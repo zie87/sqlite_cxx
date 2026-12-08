@@ -6,6 +6,7 @@
 
 #include <sqlite3.h>
 
+#include <string_view>
 #include <system_error>
 
 namespace sqlite
@@ -75,6 +76,12 @@ namespace sqlite
     // connection then stays open. Closing a closed connection succeeds.
     void close();
     void close(std::error_code& ec) noexcept;
+
+    // Runs every statement in sql in order, discarding result rows; stops at
+    // the first error. For schema setup and other scripts; use
+    // sqlite::statement to bind parameters or read results.
+    void execute(std::string_view sql);
+    void execute(std::string_view sql, std::error_code& ec) noexcept;
 
     bool is_open() const noexcept { return static_cast<bool>(m_handle); }
     native_handle_type native_handle() const noexcept { return m_handle.get(); }

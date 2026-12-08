@@ -1,5 +1,6 @@
 #include <sqlite_cxx/connection.hxx>
 
+#include <climits>
 #include <utility>
 
 namespace sqlite
@@ -22,6 +23,30 @@ namespace sqlite
         if (SQLITE_OK != result) result = sqlite3_extended_errcode(raw);
       }
       return result;
+    }
+
+    // Like sqlite3_exec, but takes a length so sql need not be NUL-terminated.
+    int execute_native(sqlite3* db, std::string_view sql) noexcept
+    {
+      if (!db) return SQLITE_MISUSE;
+      if (sql.size() > static_cast<std::size_t>(INT_MAX)) return SQLITE_TOOBIG;
+
+      const char* next = sql.data();
+      const char* const end = sql.data() + sql.size();
+      while (next != end)
+      {
+        sqlite3_stmt* raw = nullptr;
+        int result = sqlite3_prepare_v2(db, next, static_cast<int>(end - next), &raw, &next);
+        if (SQLITE_OK != result) return result;
+        if (!raw) continue; // whitespace or comment
+
+        while (SQLITE_ROW == (result = sqlite3_step(raw)))
+        {
+        }
+        sqlite3_finalize(raw);
+        if (SQLITE_DONE != result) return result;
+      }
+      return SQLITE_OK;
     }
   } // namespace
 
@@ -78,6 +103,21 @@ namespace sqlite
       return;
     }
     m_handle.release();
+  }
+
+  void connection::execute(std::string_view sql)
+  {
+    int result = execute_native(m_handle.get(), sql);
+    if (SQLITE_OK != result) throw error(result, is_open() ? sqlite3_errmsg(m_handle.get()) : "connection is not open");
+  }
+
+  void connection::execute(std::string_view sql, std::error_code& ec) noexcept
+  {
+    int result = execute_native(m_handle.get(), sql);
+    if (SQLITE_OK != result)
+      ec = make_error_code(result);
+    else
+      ec.clear();
   }
 
   const char* connection::error_message() const noexcept

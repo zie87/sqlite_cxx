@@ -11,6 +11,7 @@ sqlite_cxx_inc = include_directories('inc')
 sqlite_cxx_lib = library('sqlite_cxx',
   'src/connection.cxx',
   'src/error.cxx',
+  'src/statement.cxx',
   include_directories : sqlite_cxx_inc,
   dependencies : sqlite_dep)
 

@@ -137,6 +137,61 @@ TEST_CASE("extended result codes are enabled", "[connection]")
   CHECK(std::string(db.error_message()).find("UNIQUE") != std::string::npos);
 }
 
+TEST_CASE("execute runs a script", "[connection]")
+{
+  sqlite::connection db(":memory:");
+
+  SECTION("all statements run, rows are discarded")
+  {
+    db.execute("create table t(x); -- comment\n insert into t values(1); select * from t; insert into t values(2);");
+    sqlite3_stmt* stmt = nullptr;
+    REQUIRE(SQLITE_OK == sqlite3_prepare_v2(db.native_handle(), "select count(*) from t", -1, &stmt, nullptr));
+    REQUIRE(SQLITE_ROW == sqlite3_step(stmt));
+    CHECK(sqlite3_column_int(stmt, 0) == 2);
+    sqlite3_finalize(stmt);
+  }
+
+  SECTION("sql need not be NUL-terminated")
+  {
+    std::string_view sql("create table t(x);garbage");
+    CHECK_NOTHROW(db.execute(sql.substr(0, 18)));
+  }
+
+  SECTION("empty script")
+  {
+    std::error_code ec = sqlite::make_error_code(SQLITE_ERROR);
+    db.execute("", ec);
+    CHECK_FALSE(ec);
+  }
+
+  SECTION("stops at the first error")
+  {
+    try
+    {
+      db.execute("create table t(x); insert into missing values(1); create table u(x);");
+      FAIL("expected sqlite::error");
+    }
+    catch (const sqlite::error& e)
+    {
+      CHECK(e.code() == sqlite::errc::error);
+      CHECK(std::string(e.what()).find("no such table: missing") != std::string::npos);
+    }
+
+    std::error_code ec;
+    db.execute("select * from u", ec);
+    CHECK(ec == sqlite::errc::error); // u was never created
+  }
+
+  SECTION("closed connection")
+  {
+    sqlite::connection closed;
+    std::error_code ec;
+    closed.execute("select 1", ec);
+    CHECK(ec == sqlite::errc::misuse);
+    CHECK_THROWS_AS(closed.execute("select 1"), sqlite::error);
+  }
+}
+
 TEST_CASE("connection ownership", "[connection]")
 {
   SECTION("move transfers the connection")
