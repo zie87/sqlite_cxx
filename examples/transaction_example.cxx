@@ -5,7 +5,8 @@
 //
 // SPDX-License-Identifier: BSL-1.0
 
-// Usage of sqlite::transaction, the RAII transaction guard.
+/// @example transaction_example.cxx
+/// Usage of sqlite::transaction, the RAII transaction guard.
 #include <sqlite_cxx/connection.hxx>
 #include <sqlite_cxx/statement.hxx>
 #include <sqlite_cxx/transaction.hxx>

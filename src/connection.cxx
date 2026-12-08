@@ -16,9 +16,9 @@ namespace sqlite
   {
     using connection_handle = detail::handle<detail::connection_traits>;
 
-    // Opens into out, which also owns the connection when opening fails:
-    // sqlite3_open_v2 returns one (except when out of memory) so that the
-    // caller can read its error message before closing it.
+    /// Opens into out, which also owns the connection when opening fails:
+    /// sqlite3_open_v2 returns one (except when out of memory) so that the
+    /// caller can read its error message before closing it.
     int open_native(const char* path, open_flags flags, connection_handle& out) noexcept
     {
       sqlite3* raw = nullptr;
@@ -32,7 +32,7 @@ namespace sqlite
       return result;
     }
 
-    // Like sqlite3_exec, but takes a length so sql need not be NUL-terminated.
+    /// Like sqlite3_exec, but takes a length so sql need not be NUL-terminated.
     int execute_native(sqlite3* db, std::string_view sql) noexcept
     {
       if (!db) return SQLITE_MISUSE;

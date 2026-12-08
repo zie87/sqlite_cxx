@@ -17,14 +17,16 @@ namespace sqlite
   {
     using statement_handle = detail::handle<detail::statement_traits>;
 
-    // Result of prepare_native: a result code plus, for errors detected here
-    // rather than by SQLite, a message (sqlite3_errmsg does not describe them).
+    /// Result of prepare_native: a result code plus, for errors detected here
+    /// rather than by SQLite, a message (sqlite3_errmsg does not describe them).
     struct prepare_result
     {
       int code = SQLITE_OK;
       const char* message = nullptr;
     };
 
+    /// Prepares exactly one statement of sql into out, which is left
+    /// untouched on failure.
     prepare_result prepare_native(connection& db, std::string_view sql, statement_handle& out) noexcept
     {
       if (!db.is_open()) return {SQLITE_MISUSE, "connection is not open"};
@@ -99,8 +101,6 @@ namespace sqlite
     return false;
   }
 
-  // sqlite3_reset only repeats the error of the last step, which was already
-  // reported; the reset itself always succeeds.
   void statement::reset() noexcept
   {
     sqlite3_reset(m_handle.get());

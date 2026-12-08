@@ -5,7 +5,9 @@
 //
 // SPDX-License-Identifier: BSL-1.0
 
-// Usage of sqlite::statement: prepare, bind, step and read columns.
+/// @example statement_example.cxx
+/// Usage of sqlite::statement: prepare, bind, step and read columns, with
+/// step() loops and range-for.
 #include <sqlite_cxx/connection.hxx>
 #include <sqlite_cxx/statement.hxx>
 #include <sqlite_cxx/transaction.hxx>

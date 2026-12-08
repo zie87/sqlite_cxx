@@ -21,6 +21,20 @@ jobs:
       - uses: ./.github/actions/setup
       - run: just format-check
 
+  doxygen:
+    name: Doxygen
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          doxygen: "true"
+      - run: just doxygen
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: doxygen-html
+          path: build/doxygen/html/
+
   build:
     name: ${{ matrix.compiler }} ${{ matrix.type }} ${{ matrix.std }}
     runs-on: ubuntu-24.04

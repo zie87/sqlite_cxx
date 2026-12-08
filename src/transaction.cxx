@@ -13,6 +13,7 @@ namespace sqlite
 {
   namespace
   {
+    /// The BEGIN statement for mode.
     const char* begin_sql(transaction_mode mode) noexcept
     {
       switch (mode)
@@ -27,30 +28,33 @@ namespace sqlite
       return "BEGIN DEFERRED";
     }
 
-    // True if db has a transaction open (it is not in autocommit mode).
+    /// True if db has a transaction open (it is not in autocommit mode).
     bool in_transaction(sqlite3* db) noexcept
     {
       return 0 == sqlite3_get_autocommit(db);
     }
 
+    /// Runs sql, which has no parameters or result rows.
     int exec(sqlite3* db, const char* sql) noexcept
     {
       return sqlite3_exec(db, sql, nullptr, nullptr, nullptr);
     }
 
-    // Result of an operation plus, for errors detected here rather than by
-    // SQLite, a message (sqlite3_errmsg does not describe them).
+    /// Result of an operation plus, for errors detected here rather than by
+    /// SQLite, a message (sqlite3_errmsg does not describe them).
     struct result
     {
       int code = SQLITE_OK;
       const char* message = nullptr;
     };
 
+    /// Throws sqlite::error with r's message, or else the message of db.
     [[noreturn]] void throw_error(result r, sqlite3* db)
     {
       throw error(r.code, r.message ? r.message : sqlite3_errmsg(db));
     }
 
+    /// Sets ec from r; clears it on success.
     void assign(result r, std::error_code& ec) noexcept
     {
       if (SQLITE_OK == r.code)
@@ -59,8 +63,8 @@ namespace sqlite
         ec = make_error_code(r.code);
     }
 
-    // The operations, sharing the state handling between both error styles.
-    // active is the guard's connection, nullptr while inactive.
+    /// The operations, sharing the state handling between both error styles.
+    /// active is the guard's connection, nullptr while inactive.
     struct transaction_ops
     {
       static result begin(sqlite3*& active, connection& db, transaction_mode mode) noexcept

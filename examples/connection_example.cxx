@@ -5,8 +5,10 @@
 //
 // SPDX-License-Identifier: BSL-1.0
 
-// Usage of sqlite::connection. Queries with parameters and results are in
-// statement_example.cxx.
+/// @example connection_example.cxx
+/// Usage of sqlite::connection: opening, running scripts, both error styles,
+/// closing and ownership. Queries with parameters and results are in
+/// statement_example.cxx.
 #include <sqlite_cxx/connection.hxx>
 #include <sqlite_cxx/statement.hxx>
 

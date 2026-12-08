@@ -8,6 +8,10 @@ inputs:
     description: "gcc, clang, or empty for no compiler"
     required: false
     default: ""
+  doxygen:
+    description: "true to install the pinned Doxygen release"
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -40,6 +44,23 @@ runs:
         echo "SQLITE_CXX_NATIVE_FILE=$native" >> "$GITHUB_ENV"
         # gcovr runs this gcov; it must match the compiler's major version.
         if [[ -n "$gcov" ]]; then echo "GCOV=$gcov" >> "$GITHUB_ENV"; fi
+
+    # Official release binary, pinned by version and SHA-256: Ubuntu 24.04 only ships
+    # Doxygen 1.9.8, and with WARN_AS_ERROR the warnings must match the local version.
+    # To update, change both values (hash: sha256sum of the release tarball).
+    - name: Install Doxygen
+      if: inputs.doxygen == 'true'
+      shell: bash
+      env:
+        DOXYGEN_VERSION: "1.16.1"
+        DOXYGEN_SHA256: "a56f885d37e3aae08a99f638d17bbb381224c03a878d9e2dda4f9fa4baf1d8bd"
+      run: |
+        archive="doxygen-${DOXYGEN_VERSION}.linux.bin.tar.gz"
+        curl -fsSL -o "$RUNNER_TEMP/$archive" \
+          "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_VERSION//./_}/$archive"
+        echo "$DOXYGEN_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+        tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/doxygen-${DOXYGEN_VERSION}/bin" >> "$GITHUB_PATH"
 
     # Catch2 is downloaded from WrapDB on first `meson setup` (version and hash pinned in the wrap).
     - uses: actions/cache@v6.1.0
