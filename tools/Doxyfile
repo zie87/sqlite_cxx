@@ -1,0 +1,50 @@
+# Doxygen configuration for sqlite_cxx. Run `just doxygen` from the repository
+# root: all paths are relative to it. Only settings that differ from the
+# Doxygen defaults are listed; see `doxygen -g` for the full list.
+
+# Project
+PROJECT_NAME           = sqlite_cxx
+PROJECT_BRIEF          = "C++17 RAII wrapper around the SQLite3 C API"
+# Set by the justfile from meson.build.
+PROJECT_NUMBER         = $(SQLITE_CXX_VERSION)
+OUTPUT_DIRECTORY       = build/doxygen
+STRIP_FROM_PATH        = inc
+STRIP_FROM_INC_PATH    = inc
+
+# Input
+INPUT                  = README.md \
+                         inc \
+                         examples
+FILE_PATTERNS          = *.hxx \
+                         *.cxx \
+                         *.md
+RECURSIVE              = YES
+EXAMPLE_PATH           = examples
+USE_MDFILE_AS_MAINPAGE = README.md
+EXTENSION_MAPPING      = hxx=C++
+
+# Extraction: the public API only. Anonymous namespaces (examples and
+# implementation helpers) stay out; sqlite::detail is documented, because
+# handle is the ownership core every wrapper builds on.
+EXTRACT_ANON_NSPACES   = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+HIDE_UNDOC_RELATIONS   = NO
+SORT_MEMBER_DOCS       = NO
+JAVADOC_AUTOBRIEF      = YES
+BUILTIN_STL_SUPPORT    = YES
+
+# Warnings: every public entity must be documented; any warning fails the run.
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+
+# Output
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+HTML_COLORSTYLE        = TOGGLE
+SOURCE_BROWSER         = YES

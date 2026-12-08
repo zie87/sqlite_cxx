@@ -48,6 +48,16 @@ coverage:
     cat "$dir/meson-logs/coverage.txt"
     echo "HTML report: $dir/meson-logs/coveragereport/index.html"
 
+# Generate the API documentation with Doxygen (fails on warnings); output goes to build/doxygen/html
+doxygen:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export SQLITE_CXX_VERSION=$(sed -n "s/^ *version *: *'\([^']*\)'.*/\1/p" meson.build)
+    # Doxygen creates only the last component of OUTPUT_DIRECTORY, not build/ on a fresh checkout.
+    mkdir -p build/doxygen
+    doxygen tools/Doxyfile
+    echo "HTML documentation: build/doxygen/html/index.html"
+
 # Configure <dir> for <compiler> on first use (setup args apply only then), compile, and run the tests
 _build compiler dir +setup_args:
     #!/usr/bin/env bash

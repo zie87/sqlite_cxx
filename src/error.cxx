@@ -11,11 +11,13 @@ namespace sqlite
 {
   namespace
   {
+    /// The primary result code of a possibly extended one (its low byte).
     int primary(int result) noexcept
     {
       return result & 0xff;
     }
 
+    /// The implementation of sqlite::category().
     class category_impl : public std::error_category
     {
     public:
