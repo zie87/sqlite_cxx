@@ -6,6 +6,7 @@ test_sources = files(
   'catch_main.cxx',
   'connection_test.cxx',
   'error_test.cxx',
+  'statement_test.cxx',
   'detail/handle_test.cxx',
 )
 
