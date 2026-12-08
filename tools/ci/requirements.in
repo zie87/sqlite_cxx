@@ -1,0 +1,9 @@
+# Build tools for CI. Edit this file, then regenerate requirements.txt with:
+#   uv pip compile tools/ci/requirements.in --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 -o tools/ci/requirements.txt
+meson==1.11.2
+ninja==1.13.2
+gcovr==8.6
+# clang-format output differs between major versions: keep in sync with the local clang-format.
+clang-format==22.1.8
+# Provides the `just` binary.
+rust-just==1.59.0

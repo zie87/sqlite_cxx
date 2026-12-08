@@ -1,0 +1,46 @@
+name: Set up build tools
+description: >-
+  Install the pinned build tools (tools/ci/requirements.txt) and, optionally,
+  a compiler toolchain of a fixed major version.
+
+inputs:
+  compiler:
+    description: "gcc, clang, or empty for no compiler"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7.1.0
+      with:
+        python-version: "3.12.16"
+
+    # Exact versions and hashes; regenerate with the command in tools/ci/requirements.in.
+    - name: Install Python tools (meson, ninja, gcovr, clang-format, just)
+      shell: bash
+      run: pip install --require-hashes --no-deps --only-binary=':all:' -r tools/ci/requirements.txt
+
+    # Compiler major versions are pinned via versioned packages plus a native file that
+    # selects the versioned binaries; Ubuntu 24.04 only ships patch updates for these.
+    - name: Install compiler toolchain
+      if: inputs.compiler != ''
+      shell: bash
+      run: |
+        case "${{ inputs.compiler }}" in
+          gcc)   packages=(g++-13);                                   native=tools/ci/gcc-13.ini; gcov=gcov-13 ;;
+          clang) packages=(clang-18 libc++-18-dev libc++abi-18-dev); native=tools/ci/clang-18.ini; gcov= ;;
+          *) echo "unknown compiler '${{ inputs.compiler }}'" >&2; exit 1 ;;
+        esac
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libsqlite3-dev "${packages[@]}"
+        echo "SQLITE_CXX_NATIVE_FILE=$native" >> "$GITHUB_ENV"
+        # gcovr runs this gcov; it must match the compiler's major version.
+        if [[ -n "$gcov" ]]; then echo "GCOV=$gcov" >> "$GITHUB_ENV"; fi
+
+    # Catch2 is downloaded from WrapDB on first `meson setup` (version and hash pinned in the wrap).
+    - uses: actions/cache@v6.1.0
+      if: inputs.compiler != ''
+      with:
+        path: subprojects/packagecache
+        key: wrapdb-${{ hashFiles('subprojects/*.wrap') }}
