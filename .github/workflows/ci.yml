@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Format check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - run: just format-check
+
+  build:
+    name: ${{ matrix.compiler }} ${{ matrix.type }} ${{ matrix.std }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        type: [debug, release]
+        std: [c++17, c++20]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          compiler: ${{ matrix.compiler }}
+      - run: just build ${{ matrix.compiler }} ${{ matrix.type }} ${{ matrix.std }}
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: meson-logs-${{ matrix.compiler }}-${{ matrix.type }}-${{ matrix.std }}
+          path: build/**/meson-logs/
+          if-no-files-found: ignore
+
+  sanitize:
+    name: ${{ matrix.compiler }} sanitize
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          compiler: ${{ matrix.compiler }}
+      # ASan in the Ubuntu 24.04 toolchains crashes with the runner kernel's high mmap ASLR entropy.
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - run: just sanitize ${{ matrix.compiler }}
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: meson-logs-${{ matrix.compiler }}-sanitize
+          path: build/**/meson-logs/
+          if-no-files-found: ignore
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          compiler: gcc
+      - run: just coverage
+      - run: |
+          { echo '```'; cat build/gcc/coverage/meson-logs/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-html
+          path: build/gcc/coverage/meson-logs/coveragereport/

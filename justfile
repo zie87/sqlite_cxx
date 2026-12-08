@@ -1,5 +1,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+# Optional extra Meson native file, applied after the compiler's default one (CI uses it to pin compiler versions).
+native_file := env("SQLITE_CXX_NATIVE_FILE", "")
+
 # List the available recipes
 default:
     @just --list
@@ -8,15 +11,24 @@ default:
 format:
     git ls-files -z -- '*.hxx' '*.cxx' | xargs -0 clang-format -i
 
-# Build and test, e.g. `just build gcc debug`; output goes to build/<compiler>/<type>
-build compiler="gcc" type="debug":
+# Fail if any C++ source is not formatted (used by CI)
+format-check:
+    git ls-files -z -- '*.hxx' '*.cxx' | xargs -0 clang-format --dry-run --Werror
+
+# Build and test, e.g. `just build gcc debug [c++20]`; output goes to build/<compiler>/<type>, or build/<compiler>/<type>-<std> for a non-default standard
+build compiler="gcc" type="debug" std="c++17":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{type}}" in
       debug|release) ;;
       *) echo "unknown build type '{{type}}' (expected: debug, release)" >&2; exit 1 ;;
     esac
-    just _build {{compiler}} build/{{compiler}}/{{type}} --buildtype={{type}}
+    case "{{std}}" in
+      c++17) dir=build/{{compiler}}/{{type}} ;;
+      c++20) dir=build/{{compiler}}/{{type}}-{{std}} ;;
+      *) echo "unknown standard '{{std}}' (expected: c++17, c++20)" >&2; exit 1 ;;
+    esac
+    just _build {{compiler}} "$dir" --buildtype={{type}} -Dcpp_std={{std}}
 
 # Build and test with AddressSanitizer + UBSan, e.g. `just sanitize clang`; output goes to build/<compiler>/sanitize
 sanitize compiler="gcc":
@@ -45,6 +57,7 @@ _build compiler dir +setup_args:
       clang) unset CC CXX; toolchain=(--native-file tools/clang-libcxx.ini) ;;
       *) echo "unknown compiler '{{compiler}}' (expected: gcc, clang)" >&2; exit 1 ;;
     esac
+    if [[ -n "{{native_file}}" ]]; then toolchain+=(--native-file "{{native_file}}"); fi
     if [[ ! -f "{{dir}}/build.ninja" ]]; then
       meson setup "{{dir}}" "${toolchain[@]}" {{setup_args}}
     fi
