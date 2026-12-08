@@ -29,7 +29,10 @@ runs:
       run: |
         case "${{ inputs.compiler }}" in
           gcc)   packages=(g++-13);                                   native=tools/ci/gcc-13.ini; gcov=gcov-13 ;;
-          clang) packages=(clang-18 libc++-18-dev libc++abi-18-dev); native=tools/ci/clang-18.ini; gcov= ;;
+          # clang 20, not 18/19: their libc++abi frees std::runtime_error messages with free(),
+          # which ASan reports as alloc-dealloc-mismatch on every thrown exception.
+          # libclang-rt-20-dev holds the sanitizer runtimes; unlike clang 18's, it is not preinstalled.
+          clang) packages=(clang-20 libc++-20-dev libc++abi-20-dev libclang-rt-20-dev); native=tools/ci/clang-20.ini; gcov= ;;
           *) echo "unknown compiler '${{ inputs.compiler }}'" >&2; exit 1 ;;
         esac
         sudo apt-get update

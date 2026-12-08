@@ -1,6 +1,7 @@
 #include <sqlite_cxx/statement.hxx>
 
 #include <climits>
+#include <string>
 #include <utility>
 
 namespace sqlite
@@ -110,7 +111,14 @@ namespace sqlite
 
   int statement::parameter_index(const char* name) const noexcept
   {
-    return is_open() ? sqlite3_bind_parameter_index(m_handle.get(), name) : 0;
+    return is_open() && name ? sqlite3_bind_parameter_index(m_handle.get(), name) : 0;
+  }
+
+  int statement::named_index(const char* name) const
+  {
+    int index = parameter_index(name);
+    if (0 == index && is_open()) throw error(SQLITE_RANGE, ("no parameter named " + std::string(name ? name : "(null)")).c_str());
+    return index;
   }
 
   int statement::column_count() const noexcept
