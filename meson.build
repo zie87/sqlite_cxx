@@ -8,9 +8,15 @@ sqlite_dep = dependency('sqlite3')
 
 sqlite_cxx_inc = include_directories('inc')
 
-# Header-only for now; becomes a library() once src/sqlite_cxx has sources.
+sqlite_cxx_lib = library('sqlite_cxx',
+  'src/connection.cxx',
+  'src/error.cxx',
+  include_directories : sqlite_cxx_inc,
+  dependencies : sqlite_dep)
+
 sqlite_cxx_dep = declare_dependency(
   include_directories : sqlite_cxx_inc,
+  link_with : sqlite_cxx_lib,
   dependencies : sqlite_dep)
 
 subdir('examples')

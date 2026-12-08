@@ -4,6 +4,8 @@ catch_dep = dependency('catch2')
 # Add test sources (TEST_CASEs) to this list.
 test_sources = files(
   'catch_main.cxx',
+  'connection_test.cxx',
+  'error_test.cxx',
   'detail/handle_test.cxx',
 )
 
