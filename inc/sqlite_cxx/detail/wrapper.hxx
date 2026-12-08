@@ -65,25 +65,25 @@ namespace sqlite
       }
       type m_value;
     };
-  } // namepspace detail
+
+    template <typename traits>
+    void swap(handle<traits>& left, handle<traits>& right) noexcept
+    {
+      left.swap(right);
+    }
+
+    template <typename traits>
+    bool operator==(const handle<traits>& left, const handle<traits>& right) noexcept
+    {
+      return left.get() == right.get();
+    }
+
+    template <typename traits>
+    bool operator!=(const handle<traits>& left, const handle<traits>& right) noexcept
+    {
+      return !(left == right);
+    }
+  } // namespace detail
 } // namespace sqlite
-
-template <typename traits>
-void swap(sqlite::detail::handle<traits>& left, sqlite::detail::handle<traits>& right) noexcept
-{
-  left.swap(right);
-}
-
-template <typename traits>
-bool operator==(const sqlite::detail::handle<traits>& left, const sqlite::detail::handle<traits>& right) noexcept
-{
-  return left.get() == right.get();
-}
-
-template <typename traits>
-bool operator!=(const sqlite::detail::handle<traits>& left, const sqlite::detail::handle<traits>& right) noexcept
-{
-  return !(left == right);
-}
 
 #endif /*SQLITE_CXX_DETAILS_WRAPPER_HXX*/
