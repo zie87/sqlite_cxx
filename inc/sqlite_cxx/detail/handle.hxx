@@ -1,5 +1,5 @@
-#ifndef SQLITE_CXX_DETAIL_WRAPPER_HXX
-#define SQLITE_CXX_DETAIL_WRAPPER_HXX
+#ifndef SQLITE_CXX_DETAIL_HANDLE_HXX
+#define SQLITE_CXX_DETAIL_HANDLE_HXX
 
 #include <utility>
 
@@ -86,4 +86,4 @@ namespace sqlite
   } // namespace detail
 } // namespace sqlite
 
-#endif /*SQLITE_CXX_DETAILS_WRAPPER_HXX*/
+#endif /*SQLITE_CXX_DETAIL_HANDLE_HXX*/

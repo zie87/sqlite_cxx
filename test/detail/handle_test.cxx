@@ -1,4 +1,4 @@
-#include <sqlite_cxx/detail/wrapper.hxx>
+#include <sqlite_cxx/detail/handle.hxx>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -18,7 +18,7 @@ namespace fake
 
 namespace sqlite
 {
-  namespace wrapper_test
+  namespace handle_test
   {
     // Decoys: an unqualified call from this namespace finds these first, which
     // hides any swap/operator== declared in an enclosing (e.g. global) namespace.
@@ -30,7 +30,7 @@ namespace sqlite
     bool operator!=(decoy, decoy);
     void swap(decoy&, decoy&);
 
-    TEST_CASE("handle free functions are found via ADL", "[wrapper]")
+    TEST_CASE("handle free functions are found via ADL", "[handle]")
     {
       fake::close_count = 0;
       int a = 0;
@@ -61,5 +61,5 @@ namespace sqlite
 
       CHECK(fake::close_count == 2);
     }
-  } // namespace wrapper_test
+  } // namespace handle_test
 } // namespace sqlite

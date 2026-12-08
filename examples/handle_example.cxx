@@ -1,5 +1,5 @@
 #include <sqlite3.h>
-#include <sqlite_cxx/detail/wrapper.hxx>
+#include <sqlite_cxx/detail/handle.hxx>
 #include <stdio.h>
 
 struct connection_handle_traits : sqlite::detail::handle_traits<sqlite3*>
