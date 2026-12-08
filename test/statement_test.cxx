@@ -146,7 +146,7 @@ TEST_CASE("reset reruns a statement with new bindings", "[statement]")
 
   for (int i = 1; i <= 3; ++i)
   {
-    insert.bind(insert.parameter_index(":x"), i);
+    insert.bind(":x", i);
     CHECK_FALSE(insert.step());
     insert.reset();
   }
@@ -157,6 +157,84 @@ TEST_CASE("reset reruns a statement with new bindings", "[statement]")
   REQUIRE(select.step());
   CHECK(select.column<int>(0) == 3); // count ignores the NULL row
   CHECK(select.column<int>(1) == 6);
+}
+
+TEST_CASE("bind by name", "[statement]")
+{
+  sqlite::connection db(":memory:");
+
+  SECTION("all prefixes; a repeated name is one parameter")
+  {
+    sqlite::statement stmt(db, "select :a, @b, $c, :a");
+    CHECK(stmt.parameter_count() == 3);
+    stmt.bind(":a", 1);
+    stmt.bind("@b", "two");
+    stmt.bind("$c", std::optional<double>());
+    REQUIRE(stmt.step());
+    CHECK(stmt.column<int>(0) == 1);
+    CHECK(stmt.column<std::string>(1) == "two");
+    CHECK_FALSE(stmt.column<std::optional<double>>(2).has_value());
+    CHECK(stmt.column<int>(3) == 1);
+  }
+
+  SECTION("name and index refer to the same parameter")
+  {
+    sqlite::statement stmt(db, "select :a");
+    stmt.bind(":a", 1);
+    stmt.bind(1, 2);
+    REQUIRE(stmt.step());
+    CHECK(stmt.column<int>(0) == 2);
+  }
+
+  SECTION("index overloads still win for integer literals")
+  {
+    sqlite::statement stmt(db, "select ?");
+    std::error_code ec;
+    stmt.bind(0, 1, ec); // int overload: index 0 is out of range, not a null name
+    CHECK(ec == sqlite::errc::range);
+  }
+
+  SECTION("unknown name")
+  {
+    sqlite::statement stmt(db, "select :a");
+    std::error_code ec;
+    stmt.bind(":b", 1, ec);
+    CHECK(ec == sqlite::errc::range);
+    stmt.bind("a", 1, ec); // the prefix is part of the name
+    CHECK(ec == sqlite::errc::range);
+    stmt.bind(static_cast<const char*>(nullptr), 1, ec);
+    CHECK(ec == sqlite::errc::range);
+
+    try
+    {
+      stmt.bind(":b", 1);
+      FAIL("expected sqlite::error");
+    }
+    catch (const sqlite::error& e)
+    {
+      CHECK(e.code() == sqlite::errc::range);
+      CHECK(std::string(e.what()).find("no parameter named :b") != std::string::npos);
+    }
+  }
+
+  SECTION("unprepared statement")
+  {
+    sqlite::statement stmt;
+    std::error_code ec;
+    stmt.bind(":a", 1, ec);
+    CHECK(ec == sqlite::errc::misuse);
+    CHECK_THROWS_AS(stmt.bind(":a", 1), sqlite::error);
+  }
+
+  SECTION("running statement")
+  {
+    sqlite::statement stmt(db, "select :a union all select :a");
+    stmt.bind(":a", 1);
+    REQUIRE(stmt.step());
+    std::error_code ec;
+    stmt.bind(":a", 2, ec);
+    CHECK(ec == sqlite::errc::misuse);
+  }
 }
 
 TEST_CASE("prepare failures leave the statement unprepared", "[statement]")

@@ -126,6 +126,26 @@ namespace sqlite
       check(bind_native(index, value), ec);
     }
 
+    // Binds value to the named parameter, given with its prefix as written
+    // in the SQL (":name", "@name" or "$name"); a name used several times in
+    // the SQL is one parameter. Fails with errc::range if there is no such
+    // parameter, otherwise like bind by index.
+    template <typename T>
+    void bind(const char* name, const T& value)
+    {
+      check(bind_native(named_index(name), value));
+    }
+
+    template <typename T>
+    void bind(const char* name, const T& value, std::error_code& ec) noexcept
+    {
+      int index = parameter_index(name);
+      if (0 == index && is_open())
+        ec = make_error_code(SQLITE_RANGE);
+      else
+        check(bind_native(index, value), ec);
+    }
+
     int parameter_count() const noexcept;
 
     // Index of a named parameter such as ":name", or 0 if there is none.
@@ -158,6 +178,10 @@ namespace sqlite
 
     int bind_text(int index, std::string_view value) noexcept;
     int bind_blob(int index, blob_view value) noexcept;
+
+    // parameter_index, but throws errc::range for an unknown name. Returns 0
+    // for an unprepared statement, which bind_native reports as misuse.
+    int named_index(const char* name) const;
 
     void check(int result) const;
     void check(int result, std::error_code& ec) const noexcept;

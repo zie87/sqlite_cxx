@@ -51,7 +51,7 @@ namespace
     std::printf("-- select with a named parameter\n");
 
     sqlite::statement select(db, "select name, age, email from users where age > :min_age order by age");
-    select.bind(select.parameter_index(":min_age"), 40);
+    select.bind(":min_age", 40);
 
     while (select.step())
     {
