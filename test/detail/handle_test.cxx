@@ -2,6 +2,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <utility>
+
 namespace fake
 {
   // Traits deliberately live in their own namespace (neither global nor sqlite)
@@ -55,11 +57,82 @@ namespace sqlite
           CHECK_FALSE(x != z);
           CHECK(x != y);
           CHECK_FALSE(x == y);
-          z.detach();
+          z.release();
         }
       }
 
       CHECK(fake::close_count == 2);
+    }
+
+    TEST_CASE("handle owns exactly one value", "[handle]")
+    {
+      fake::close_count = 0;
+      int a = 0;
+      int b = 0;
+
+      SECTION("default constructed handle is empty and closes nothing")
+      {
+        {
+          fake::handle x;
+          CHECK_FALSE(x);
+          CHECK(x.get() == nullptr);
+        }
+        CHECK(fake::close_count == 0);
+      }
+
+      SECTION("destructor closes the held value")
+      {
+        {
+          fake::handle x(&a);
+          CHECK(x);
+        }
+        CHECK(fake::close_count == 1);
+      }
+
+      SECTION("release gives up ownership without closing")
+      {
+        {
+          fake::handle x(&a);
+          CHECK(x.release() == &a);
+          CHECK_FALSE(x);
+        }
+        CHECK(fake::close_count == 0);
+      }
+
+      SECTION("reset closes the old value and takes the new one")
+      {
+        fake::handle x(&a);
+        CHECK(x.reset(&b));
+        CHECK(fake::close_count == 1);
+        CHECK(x.get() == &b);
+
+        CHECK_FALSE(x.reset());
+        CHECK(fake::close_count == 2);
+      }
+
+      SECTION("reset with the held value does not close it")
+      {
+        fake::handle x(&a);
+        CHECK(x.reset(&a));
+        CHECK(fake::close_count == 0);
+        x.release();
+      }
+
+      SECTION("move transfers ownership")
+      {
+        {
+          fake::handle x(&a);
+          fake::handle y(std::move(x));
+          CHECK_FALSE(x);
+          CHECK(y.get() == &a);
+
+          fake::handle z(&b);
+          z = std::move(y);
+          CHECK(fake::close_count == 1); // z's old value
+          CHECK(z.get() == &a);
+        }
+        CHECK(fake::close_count == 2);
+      }
     }
   } // namespace handle_test
 } // namespace sqlite

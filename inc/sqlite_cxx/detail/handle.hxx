@@ -12,9 +12,18 @@ namespace sqlite
     {
       using type = T;
       static type invalid() noexcept { return nullptr; }
-      // static void close( type value ) noexcept
+
+      // Derived traits must provide:
+      //   static void close(type value) noexcept;
+      // It is called from the destructor and from reset(), so it must not be
+      // able to fail or leak (e.g. sqlite3_close_v2, sqlite3_finalize).
+      // Owners that need a close that can fail (sqlite3_close returning
+      // SQLITE_BUSY) call the C function on get() and release() on success.
     };
 
+    // Unique ownership of a native SQLite handle. It never acquires a handle
+    // itself: the owner calls the C function (sqlite3_open_v2,
+    // sqlite3_prepare_v2, ...) into a raw variable and passes the result in.
     template <typename traits>
     class handle
     {
@@ -27,19 +36,18 @@ namespace sqlite
       explicit handle(type value = traits::invalid()) noexcept : m_value(value) {}
       ~handle() noexcept { close(); }
 
-      handle(handle&& other) noexcept : m_value(other.detach()) {}
+      handle(handle&& other) noexcept : m_value(other.release()) {}
       handle& operator=(handle&& other) noexcept
       {
-        if (this != &other) reset(other.detach());
+        if (this != &other) reset(other.release());
         return *this;
       }
 
       explicit operator bool() const noexcept { return m_value != traits::invalid(); }
 
-      inline type get() const noexcept { return m_value; }
-      inline type* set() noexcept { return &m_value; }
+      type get() const noexcept { return m_value; }
 
-      type detach() noexcept
+      type release() noexcept
       {
         type value = m_value;
         m_value = traits::invalid();
