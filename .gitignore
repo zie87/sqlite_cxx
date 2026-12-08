@@ -32,3 +32,6 @@
 *.app
 
 build
+# Meson subprojects (downloaded from WrapDB)
+/subprojects/*
+!/subprojects/*.wrap
